@@ -43,9 +43,11 @@ Rfm95::Rfm95(Blackboard& bb, Spi& spi)
     : bb_(bb),
       spi_(spi),
       healthy_(bb.registerChannel<bool>("radio.healthy")),
-      packets_sent_(bb.registerChannel<int>("radio.packets_sent")) {}
+      packets_sent_(bb.registerChannel<int>("radio.packets_sent", Radio::kSend)) {}
 
 bool Rfm95::init() {
+    if (bb_.encodedSize() > kMaxPayload) return false;
+
     // Pulse reset low; the radio is ready ~5 ms after release
     pinMode(kRstPin, OUTPUT);
     digitalWrite(kRstPin, LOW);
@@ -80,11 +82,11 @@ void Rfm95::dispatch() {
     // The radio drops back to standby by itself once a packet is sent
     if ((mode & kModeMask) == kModeTx) return;
 
-    char buf[kMaxPayload + 1];  // +1 for snprintf's terminator, not sent
-    size_t len = bb_.pack(buf, sizeof buf);
+    uint8_t buf[kMaxPayload];
+    size_t len = bb_.encode(buf, sizeof buf);
 
     spi_.write(kRegFifoAddrPtr, 0x00);
-    spi_.write(kRegFifo, reinterpret_cast<const uint8_t*>(buf), len);
+    spi_.write(kRegFifo, buf, len);
     spi_.write(kRegPayloadLength, static_cast<uint8_t>(len));
     spi_.write(kRegOpMode, kModeLoRa | kModeTx);
     packets_sent_++;

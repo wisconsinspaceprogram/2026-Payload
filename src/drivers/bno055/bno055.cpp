@@ -29,10 +29,10 @@ int16_t readI16(const uint8_t* p) {
 
 Bno055::Bno055(Blackboard& bb, I2c& i2c)
     : i2c_(i2c),
-      yaw_deg_(bb.registerChannel<float>("imu.yaw_deg")),
-      pitch_deg_(bb.registerChannel<float>("imu.pitch_deg")),
-      roll_deg_(bb.registerChannel<float>("imu.roll_deg")),
-      healthy_(bb.registerChannel<bool>("imu.healthy")),
+      yaw_deg_(bb.registerChannel<float>("imu.yaw_deg", Radio::kSend)),
+      pitch_deg_(bb.registerChannel<float>("imu.pitch_deg", Radio::kSend)),
+      roll_deg_(bb.registerChannel<float>("imu.roll_deg", Radio::kSend)),
+      healthy_(bb.registerChannel<bool>("imu.healthy", Radio::kSend)),
       read_errors_(bb.registerChannel<int>("imu.read_errors")) {}
 
 bool Bno055::init() {

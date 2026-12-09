@@ -3,11 +3,11 @@
 // Driver for the Adafruit RFM95W LoRa breakout (915 MHz) over SPI, transmit
 // only.
 //
-// Each dispatch() sends every blackboard channel as one text packet, e.g.
-//   clock_time=1793200000.123,cycle_count=12,imu.yaw_deg=3.100,...
-// A packet takes a few hundred ms on air, longer than one loop cycle, so
-// dispatch() skips cycles while the previous packet is still sending.
-// Channels that don't fit in the 255-byte LoRa limit are left off the end.
+// Each dispatch() sends the blackboard's Radio::kSend channels as one binary
+// packet (see Blackboard::encode). The ground decoder needs the "#schema"
+// line from serial or the SD log to read it: ground/decode_packet.py.
+// A packet takes tens of ms on air; if it's still sending when the next
+// cycle comes, dispatch() skips that cycle.
 //
 // Radio settings are the chip's defaults except where noted: 915 MHz,
 // SF7, 125 kHz bandwidth, coding rate 4/5, explicit header, CRC on, 17 dBm.
@@ -31,10 +31,11 @@ public:
     Rfm95(Blackboard& bb, Spi& spi);
 
     // Resets the radio, starts the bus, and configures it for LoRa at
-    // 915 MHz. Returns false if the radio didn't respond.
+    // 915 MHz. Returns false if the radio didn't respond, or the packet is
+    // over LoRa's 255-byte limit (send fewer channels).
     bool init();
 
-    // Sends the blackboard as one packet unless the previous packet is still
+    // Sends the radio channels as one packet unless the previous packet is still
     // on air, and updates the health channels. Call it last in the cycle so
     // the packet carries this cycle's values.
     void dispatch();
@@ -45,5 +46,5 @@ private:
 
     // Blackboard channels
     bool& healthy_;      // the radio answered in LoRa mode at the last dispatch
-    int& packets_sent_;  // packets handed to the radio
+    int& packets_sent_;  // packets handed to the radio; gaps on the ground = lost packets
 };

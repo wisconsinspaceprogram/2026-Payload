@@ -1,10 +1,15 @@
 #include <Arduino.h>
 #include <cstdint>
 #include "blackboard/blackboard.h"
+#include "drivers/bmp388/bmp388.h"
 #include "drivers/bno055/bno055.h"
+#ifndef NO_RADIO
 #include "drivers/rfm95/rfm95.h"
+#endif
 #include "i2c/i2c.h"
+#ifndef NO_RADIO
 #include "spi/spi.h"
+#endif
 #ifdef DUMMY_DATA
 #include "drivers/dummy/dummy.h"
 #endif
@@ -24,15 +29,18 @@ Blackboard bb;
 // Unix time in seconds from the Teensy's RTC (for logging/telemetry only).
 // Uploading from Teensyduino sets the RTC to the PC's clock; it keeps
 // time across resets only with a coin cell on VBAT.
-uint32_t& clock_time = bb.registerChannel<uint32_t>("clock_time");
+uint32_t& clock_time = bb.registerChannel<uint32_t>("clock_time", Radio::kSend);
 // Milliseconds since boot when the current cycle started
-uint32_t& uptime_ms = bb.registerChannel<uint32_t>("uptime_ms");
-int& cycle_count = bb.registerChannel<int>("cycle_count", 0);
+uint32_t& uptime_ms = bb.registerChannel<uint32_t>("uptime_ms", Radio::kSend);
+int& cycle_count = bb.registerChannel<int>("cycle_count");
 
 I2c i2c(Wire);
 Bno055 bno055(bb, i2c);
+Bmp388 bmp388(bb, i2c);
+#ifndef NO_RADIO
 Spi radio_spi(SPI, 10);
 Rfm95 rfm95(bb, radio_spi);
+#endif
 #ifdef DUMMY_DATA
 DummyData dummy(bb);
 #endif
@@ -56,9 +64,14 @@ void setup() {
     if (!bno055.init()) {
         Serial.println("BNO055 init failed");
     }
+    if (!bmp388.init()) {
+        Serial.println("BMP388 init failed");
+    }
+#ifndef NO_RADIO
     if (!rfm95.init()) {
         Serial.println("RFM95 init failed");
     }
+#endif
 
     next_cycle = millis();
 }
@@ -76,6 +89,7 @@ void loop() {
 
     // simpleRTK2B dispatch()
     bno055.dispatch();
+    bmp388.dispatch();
 #ifdef DUMMY_DATA
     dummy.dispatch();
 #endif
@@ -89,5 +103,7 @@ void loop() {
     }
 
     // Radio last, so the packet carries this cycle's values
+#ifndef NO_RADIO
     rfm95.dispatch();
+#endif
 }

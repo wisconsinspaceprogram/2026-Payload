@@ -20,10 +20,10 @@ float noise(float amplitude) {
 }  // namespace
 
 DummyData::DummyData(Blackboard& bb)
-    : altitude_m_(bb.registerChannel<float>("sim.altitude_m")),
-      vertical_speed_mps_(bb.registerChannel<float>("sim.vertical_speed_mps")),
-      temperature_c_(bb.registerChannel<float>("sim.temperature_c")),
-      pressure_hpa_(bb.registerChannel<float>("sim.pressure_hpa")) {}
+    : altitude_m_(bb.registerChannel<float>("sim.altitude_m", Radio::kSend)),
+      vertical_speed_mps_(bb.registerChannel<float>("sim.vertical_speed_mps", Radio::kSend)),
+      temperature_c_(bb.registerChannel<float>("sim.temperature_c", Radio::kSend)),
+      pressure_hpa_(bb.registerChannel<float>("sim.pressure_hpa", Radio::kSend)) {}
 
 void DummyData::dispatch() {
     // Position in the current flight, 0 .. 1
